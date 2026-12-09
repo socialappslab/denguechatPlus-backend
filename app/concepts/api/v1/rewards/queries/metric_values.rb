@@ -4,42 +4,41 @@ module Api
   module V1
     module Rewards
       module Queries
-        # Current value of every reward metric for one brigadista, keyed by RewardType::METRICS.
+        # Current value of every reward metric for brigadistas, keyed by RewardType::METRICS.
+        # The class-level helpers define what a worked house and a positive container are,
+        # so team stats count them the same way rewards do.
         class MetricValues
-          def self.call(...)
-            new(...).call
+          def self.call(user_account)
+            for_user_accounts([user_account.id]).fetch(user_account.id)
           end
 
-          def initialize(user_account)
-            @user_account = user_account
+          def self.for_user_accounts(user_account_ids)
+            worked = house_days(worked_visits(Visit.where(user_account_id: user_account_ids)).group(:user_account_id))
+            positives = positive_inspections(Inspection.joins(:visit))
+                        .where(visits: { user_account_id: user_account_ids })
+                        .group('visits.user_account_id')
+                        .count
+
+            user_account_ids.index_with do |id|
+              { 'worked_houses' => worked.fetch(id, 0), 'positive_containers' => positives.fetch(id, 0) }
+            end
           end
 
-          def call
-            {
-              'worked_houses' => worked_houses,
-              'positive_containers' => positive_containers
-            }
+          def self.worked_visits(visits)
+            visits.joins(:visit_permission_option).where(options: { value: '1' })
           end
 
-          private
-
-          attr_reader :user_account
-
-          # A worked house is a visit with permission granted, counted once per house per local day.
-          def worked_houses
+          # Counted once per house per local day; returns a Hash when the relation is grouped.
+          def self.house_days(visits)
             local_day = "(visits.visited_at AT TIME ZONE 'UTC' AT TIME ZONE '#{Time.zone.tzinfo.name}')::date"
 
-            Visit.joins(:visit_permission_option)
-                 .where(user_account_id: user_account.id, options: { value: '1' })
-                 .where.not(visited_at: nil)
-                 .distinct
-                 .count(Arel.sql("(visits.house_id, #{local_day})"))
+            visits.where.not(visited_at: nil)
+                  .distinct
+                  .count(Arel.sql("(visits.house_id, #{local_day})"))
           end
 
-          def positive_containers
-            Inspection.joins(:visit)
-                      .where(visits: { user_account_id: user_account.id }, color: Constants::RiskColor::RED)
-                      .count
+          def self.positive_inspections(inspections)
+            inspections.where(color: Constants::RiskColor::RED)
           end
         end
       end

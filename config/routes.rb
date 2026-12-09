@@ -100,6 +100,7 @@ Rails.application.routes.draw do
         collection do
           delete :destroy
         end
+        get 'stats', to: 'teams#stats', on: :member
       end
       resources :countries do
         collection do
