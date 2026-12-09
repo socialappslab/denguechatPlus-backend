@@ -8,6 +8,7 @@ module Api
           StatsResult = Struct.new(
             :id,
             :houses_visited,
+            :houses_worked,
             :positive_containers,
             :coverage_percentage,
             :houses_with_aedes_percentage,
@@ -48,6 +49,9 @@ module Api
             StatsResult.new(
               id: @wedge_id,
               houses_visited:,
+              houses_worked: Rewards::Queries::MetricValues.house_days(
+                Rewards::Queries::MetricValues.worked_visits(visit_scope)
+              ),
               positive_containers:,
               coverage_percentage:,
               houses_with_aedes_percentage:,

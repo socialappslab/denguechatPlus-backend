@@ -8,6 +8,7 @@ module Api
           set_type :wedge_stats
 
           attributes :houses_visited,
+                     :houses_worked,
                      :positive_containers,
                      :coverage_percentage,
                      :houses_with_aedes_percentage,

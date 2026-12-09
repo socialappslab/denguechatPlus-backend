@@ -14,6 +14,17 @@ RSpec.describe 'GET /api/v1/wedges/:id/stats' do
     fixture_house_status(h1, date: Date.new(2026, 10, 20), status: 'green')
     fixture_house_status(h2, date: Date.new(2026, 10, 7), status: 'yellow')
     fixture_house_status(h3, date: Date.new(2026, 9, 1), status: 'red')
+    account = admin
+    fixture_visit(account:, house: h1, visited_at: Time.zone.local(2026, 10, 5, 10))
+    fixture_visit(account:, house: h1, visited_at: Time.zone.local(2026, 10, 20, 10))
+    fixture_visit(account:, house: h2, visited_at: Time.zone.local(2026, 10, 7, 10), permission: '2')
+  end
+
+  it 'counts worked house-days with permission next to visited houses' do
+    get "/api/v1/wedges/#{team.wedge_id}/stats", params: { from: '2026-10-01', to: '2026-10-31' },
+                                                 headers: auth_headers_for(admin)
+
+    expect(response.parsed_body.dig('data', 'attributes')).to include('housesWorked' => 2, 'housesVisited' => 2)
   end
 
   it 'reports the number of houses with aedes next to their percentage' do
@@ -24,7 +35,7 @@ RSpec.describe 'GET /api/v1/wedges/:id/stats' do
     attributes = response.parsed_body.dig('data', 'attributes')
     expect(attributes).to include('housesWithAedesCount' => 1, 'housesWithAedesPercentage' => 50.0)
     expect(attributes.keys).to contain_exactly(
-      'housesVisited', 'positiveContainers', 'coveragePercentage', 'housesWithAedesPercentage',
+      'housesVisited', 'housesWorked', 'positiveContainers', 'coveragePercentage', 'housesWithAedesPercentage',
       'housesWithAedesCount', 'houseAccessStatus', 'houseAccessStatusChart', 'containerPositives',
       'containerPositivesChart', 'containerTypesInspected', 'containerTypesInspectedChart', 'riskChange',
       'houseColorDistribution'
