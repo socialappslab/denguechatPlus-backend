@@ -11,6 +11,7 @@ module Api
                      :positive_containers,
                      :coverage_percentage,
                      :houses_with_aedes_percentage,
+                     :houses_with_aedes_count,
                      :house_access_status,
                      :house_access_status_chart,
                      :container_positives,

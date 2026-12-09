@@ -11,6 +11,7 @@ module Api
             :positive_containers,
             :coverage_percentage,
             :houses_with_aedes_percentage,
+            :houses_with_aedes_count,
             :house_access_status,
             :house_access_status_chart,
             :container_positives,
@@ -21,6 +22,17 @@ module Api
             :house_color_distribution,
             keyword_init: true
           )
+
+          SECTIONS = {
+            house_access_status: HouseAccessStatus,
+            house_access_status_chart: HouseAccessStatusChart,
+            container_positives: ContainerPositives,
+            container_positives_chart: ContainerPositivesChart,
+            container_types_inspected: ContainerTypesInspected,
+            container_types_inspected_chart: ContainerTypesInspectedChart,
+            risk_change: RiskChange,
+            house_color_distribution: HouseColorDistribution
+          }.freeze
 
           def initialize(wedge_id, from:, to:)
             @wedge_id = wedge_id
@@ -35,39 +47,32 @@ module Api
           def call
             StatsResult.new(
               id: @wedge_id,
-              houses_visited: houses_visited,
-              positive_containers: positive_containers,
-              coverage_percentage: coverage_percentage,
-              houses_with_aedes_percentage: houses_with_aedes_percentage,
-              house_access_status: house_access_status,
-              house_access_status_chart: house_access_status_chart,
-              container_positives: container_positives,
-              container_positives_chart: container_positives_chart,
-              container_types_inspected: container_types_inspected,
-              container_types_inspected_chart: container_types_inspected_chart,
-              risk_change: risk_change,
-              house_color_distribution: house_color_distribution
+              houses_visited:,
+              positive_containers:,
+              coverage_percentage:,
+              houses_with_aedes_percentage:,
+              houses_with_aedes_count: aedes_houses.last,
+              **SECTIONS.transform_values { |query| query.call(@wedge_id, from: @from, to: @to) }
             )
           end
 
           private
 
           def visit_scope
-            scope = Visit.joins(:house).where(houses: { wedge_id: @wedge_id })
-            scope = scope.where(visits: { visited_at: @from.beginning_of_day.. }) if @from
-            scope.where(visits: { visited_at: ..@to.end_of_day })
+            Visit.joins(:house).where(houses: { wedge_id: @wedge_id }, visits: { visited_at: time_range })
           end
 
           def inspection_scope
-            scope = Inspection.joins(visit: :house).where(houses: { wedge_id: @wedge_id })
-            scope = scope.where(inspections: { created_at: @from.beginning_of_day.. }) if @from
-            scope.where(inspections: { created_at: ..@to.end_of_day })
+            Inspection.joins(visit: :house)
+                      .where(houses: { wedge_id: @wedge_id }, inspections: { created_at: time_range })
           end
 
           def house_status_scope
-            scope = HouseStatus.where(wedge_id: @wedge_id)
-            scope = scope.where(house_statuses: { date: @from.. }) if @from
-            scope.where(house_statuses: { date: ..@to })
+            HouseStatus.where(wedge_id: @wedge_id, date: @from..@to)
+          end
+
+          def time_range
+            @from&.beginning_of_day..@to.end_of_day
           end
 
           def houses_visited
@@ -90,45 +95,18 @@ module Api
             ((accessible_houses.to_f / total_houses) * 100).round(2)
           end
 
+          def aedes_houses
+            @aedes_houses ||= house_status_scope.pick(
+              Arel.sql('COUNT(DISTINCT house_id)'),
+              Arel.sql("COUNT(DISTINCT house_id) FILTER (WHERE status = 'red')")
+            )
+          end
+
           def houses_with_aedes_percentage
-            total_houses = house_status_scope.distinct.count(:house_id)
+            total_houses, red_houses = aedes_houses
             return 0 if total_houses.zero?
 
-            red_houses = house_status_scope.where(status: 'red').distinct.count(:house_id)
-
             ((red_houses.to_f / total_houses) * 100).round(2)
-          end
-
-          def house_access_status
-            HouseAccessStatus.call(@wedge_id, from: @from, to: @to)
-          end
-
-          def container_positives
-            ContainerPositives.call(@wedge_id, from: @from, to: @to)
-          end
-
-          def risk_change
-            RiskChange.call(@wedge_id, from: @from, to: @to)
-          end
-
-          def house_color_distribution
-            HouseColorDistribution.call(@wedge_id, from: @from, to: @to)
-          end
-
-          def house_access_status_chart
-            HouseAccessStatusChart.call(@wedge_id, from: @from, to: @to)
-          end
-
-          def container_positives_chart
-            ContainerPositivesChart.call(@wedge_id, from: @from, to: @to)
-          end
-
-          def container_types_inspected
-            ContainerTypesInspected.call(@wedge_id, from: @from, to: @to)
-          end
-
-          def container_types_inspected_chart
-            ContainerTypesInspectedChart.call(@wedge_id, from: @from, to: @to)
           end
         end
       end
