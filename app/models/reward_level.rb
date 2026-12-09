@@ -48,6 +48,12 @@ class RewardLevel < ApplicationRecord
 
   scope :usable, -> { kept.where(active: true).order(:position, :threshold, :id) }
 
+  # A row exists or the metric already reached the threshold, so new or lowered thresholds
+  # show up before the next evaluation writes the row.
+  def earned?(current_value, user_reward)
+    user_reward.present? || current_value >= threshold
+  end
+
   def localized_name(language)
     public_send("name_#{language}").presence || name_es
   end

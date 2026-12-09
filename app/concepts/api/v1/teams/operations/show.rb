@@ -13,6 +13,8 @@ module Api
           def params(input)
             @ctx = {}
             @params = to_snake_case(input[:params])
+            language = @params[:language]
+            @ctx[:expose] = { language: language.in?(%w[en es pt]) ? language : 'es' }
           end
 
           def find_team

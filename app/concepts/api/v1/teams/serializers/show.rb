@@ -9,11 +9,18 @@ module Api
 
           attributes :name
 
-          attribute :members do |brigade|
-            brigade.members
-                   .includes(:user_account)
-                   .order(Arel.sql('LOWER(user_profiles.first_name), LOWER(user_profiles.last_name), user_profiles.id'))
-                   .map do |user|
+          attribute :members do |brigade, params|
+            members = brigade.members
+                             .includes(user_account: :roles)
+                             .order(Arel.sql('LOWER(user_profiles.first_name), LOWER(user_profiles.last_name), ' \
+                                             'user_profiles.id'))
+                             .to_a
+            progress = Api::V1::Rewards::Serializers::Earned.call(
+              members.filter_map { |user| user.user_account&.id },
+              language: params&.dig(:language) || 'es'
+            )
+
+            members.map do |user|
               {
                 id: user.id,
                 userAccountId: user.user_account.id,
@@ -21,7 +28,7 @@ module Api
                 fullName: "#{user.first_name} #{user.last_name}",
                 avatarUrl: user.avatar_url,
                 rol: user.user_account&.role&.name
-              }
+              }.merge(progress.fetch(user.user_account.id))
             end
           end
 
