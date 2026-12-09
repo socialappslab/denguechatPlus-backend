@@ -61,7 +61,9 @@ Rails.application.routes.draw do
           get :orphan_houses
         end
       end
-      resources :house_blocks, only: %i[index update create]
+      resources :house_blocks, only: %i[index update create] do
+        get 'risk', to: 'house_blocks#risk', on: :member
+      end
       resources :visits, only: %i[create index show update destroy] do
         collection do
           post :bulk_upload
