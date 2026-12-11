@@ -14,6 +14,7 @@ module Api
           tee :update_house_and_visit_status
           tee :set_language
           tee :assign_points
+          tee :evaluate_rewards
 
           def params(input)
             @ctx = {}
@@ -45,6 +46,7 @@ module Api
           def update_inspection
             begin
               inspection = Inspection.find_by(id: @params[:id])
+              @eligible_before = Api::V1::Rewards::Services::Baseline.call(inspection.visit.user_account)
               inspection = manage_photo(inspection)
               @params[:color] = ::Services::RiskColorCalculator.inspection_color(
                 has_water: @params.fetch(:has_water, inspection.has_water),
@@ -75,6 +77,12 @@ module Api
 
             Api::V1::Points::Services::Transactions.assign_point(earner: user_account, house_id: @house.id,
                                                                  visit_id: @visit.id)
+          end
+
+          def evaluate_rewards
+            Api::V1::Rewards::Services::Evaluate.safe_call(
+              user_account: @visit.user_account, trigger_visit: @visit, eligible_before: @eligible_before
+            )
           end
 
           private

@@ -15,6 +15,7 @@ module Api
           tee :update_house_status
           tee :set_language
           tee :assign_points
+          tee :evaluate_rewards
 
           def params(input)
             @ctx = {}
@@ -48,6 +49,7 @@ module Api
             @params[:host] = hosts.join(', ') if hosts
             begin
               visit = Visit.find_by(id: @params[:id])
+              @eligible_before = Api::V1::Rewards::Services::Baseline.call(visit.user_account)
               @previous_house = visit.house
               @previous_visited_at = visit.visited_at
               visit.update!(@params)
@@ -97,6 +99,12 @@ module Api
               house_id: @house.id,
               visit_id: @ctx[:model].id
             )
+          end
+
+          def evaluate_rewards
+            Api::V1::Rewards::Services::Evaluate.safe_call(user_account: @ctx[:model].user_account,
+                                                           trigger_visit: @ctx[:model],
+                                                           eligible_before: @eligible_before)
           end
         end
       end

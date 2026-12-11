@@ -17,12 +17,14 @@ Rails.application.routes.draw do
         put 'update_password/', on: :collection, action: :update_password
         put 'change_house_block', on: :collection, action: :change_house_blocks
         put 'change_assignment', on: :collection, action: :change_assignment
+        put 'change_avatar', on: :collection, action: :change_avatar
 
         member do
           put 'change_status'
         end
       end
       resources :roles, only: %i[index update create]
+      resources :avatars, only: %i[index]
       resources :permissions, only: %i[index show]
       namespace :users do
         resource :session, only: %i[create destroy], controller: :sessions do
@@ -59,10 +61,13 @@ Rails.application.routes.draw do
           get :orphan_houses
         end
       end
-      resources :house_blocks, only: %i[index update create]
+      resources :house_blocks, only: %i[index update create] do
+        get 'risk', to: 'house_blocks#risk', on: :member
+      end
       resources :visits, only: %i[create index show update destroy] do
         collection do
           post :bulk_upload
+          get :mine
         end
         resources :inspections, only: %i[index show create update]
         member do
@@ -97,6 +102,7 @@ Rails.application.routes.draw do
         collection do
           delete :destroy
         end
+        get 'stats', to: 'teams#stats', on: :member
       end
       resources :countries do
         collection do
@@ -136,6 +142,7 @@ Rails.application.routes.draw do
         get :house_status, on: :collection, action: :house_status
         get :brigadists_performance, on: :collection, action: :brigadists_performance
         get :tariki_houses, on: :collection, action: :tariki_houses
+        get :tariki_ranking, on: :collection, action: :tariki_ranking
       end
 
       namespace :public do
@@ -171,6 +178,7 @@ Rails.application.routes.draw do
 
       get 'get_last_params', controller: 'get_last_params', action: 'index'
       get 'get_address', controller: 'get_address', action: 'find_address'
+      post 'users/acknowledge_rewards', to: 'users#acknowledge_rewards'
       delete 'users/delete_account', to: 'users#delete_account'
     end
   end

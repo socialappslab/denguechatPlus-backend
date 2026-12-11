@@ -74,3 +74,6 @@ yarn-debug.log*
 /config/credentials.yml.enc
 /config/local_env.yml
 local_env.yml
+
+# macOS
+.DS_Store
