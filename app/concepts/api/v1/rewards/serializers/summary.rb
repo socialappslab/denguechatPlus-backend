@@ -5,8 +5,6 @@ module Api
     module Rewards
       module Serializers
         # Every usable reward track with the brigadista's progress, as embedded in users/me.
-        # A level counts as earned once a reward row exists or the metric already reached its threshold,
-        # so new or lowered thresholds show up before the next evaluation writes the row.
         class Summary
           def self.call(...)
             new(...).call
@@ -45,24 +43,14 @@ module Api
           attr_reader :user_account, :language
 
           def level_hash(level, current_value, user_reward)
-            {
-              id: level.id,
-              code: level.code,
-              name: level.localized_name(language),
+            Level.call(level, language:).merge(
               description: level.localized_description(language),
-              threshold: level.threshold,
-              position: level.position,
-              earned: user_reward.present? || current_value >= level.threshold,
+              earned: level.earned?(current_value, user_reward),
               earnedAt: user_reward&.earned_at,
               new: user_reward.present? && user_reward.notifiable && user_reward.seen_at.nil?,
               userRewardId: user_reward&.id,
-              imageUrl: url_for(level.image),
-              lockedImageUrl: url_for(level.locked_image),
-              colorPrimary: level.color_primary,
-              colorSecondary: level.color_secondary,
-              colorBackground: level.color_background,
-              ringGradient: level.ring_gradient.to_s.split(',').map(&:strip)
-            }
+              lockedImageUrl: Level.url_for(level.locked_image)
+            )
           end
 
           def next_level(levels, current_value)
@@ -70,12 +58,6 @@ module Api
             return unless level
 
             level.slice(:id, :code, :name, :threshold).merge(remaining: level[:threshold] - current_value)
-          end
-
-          def url_for(attachment)
-            return unless attachment.attached?
-
-            Rails.application.routes.url_helpers.url_for(attachment)
           end
         end
       end

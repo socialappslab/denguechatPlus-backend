@@ -61,7 +61,9 @@ Rails.application.routes.draw do
           get :orphan_houses
         end
       end
-      resources :house_blocks, only: %i[index update create]
+      resources :house_blocks, only: %i[index update create] do
+        get 'risk', to: 'house_blocks#risk', on: :member
+      end
       resources :visits, only: %i[create index show update destroy] do
         collection do
           post :bulk_upload
@@ -100,6 +102,7 @@ Rails.application.routes.draw do
         collection do
           delete :destroy
         end
+        get 'stats', to: 'teams#stats', on: :member
       end
       resources :countries do
         collection do
@@ -139,6 +142,7 @@ Rails.application.routes.draw do
         get :house_status, on: :collection, action: :house_status
         get :brigadists_performance, on: :collection, action: :brigadists_performance
         get :tariki_houses, on: :collection, action: :tariki_houses
+        get :tariki_ranking, on: :collection, action: :tariki_ranking
       end
 
       namespace :public do

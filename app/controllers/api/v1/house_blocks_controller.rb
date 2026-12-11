@@ -3,7 +3,7 @@
 module Api
   module V1
     class HouseBlocksController < ApiController
-      before_action :authorize_access_request!, only: %i[create update]
+      before_action :authorize_access_request!, only: %i[create update risk]
       before_action :check_permissions!, only: %i[create update]
 
       def index
@@ -20,6 +20,12 @@ module Api
                  renderer_options: {
                    serializer: Api::V1::HouseBlocks::Serializers::Show
                  },
+                 options: { current_user: }
+      end
+
+      def risk
+        endpoint operation: Api::V1::HouseBlocks::Operations::Risk,
+                 renderer_options: { serializer: Api::V1::HouseBlocks::Serializers::Risk },
                  options: { current_user: }
       end
 
