@@ -11,12 +11,6 @@ module Api
                    options: { current_user: },
                    renderer_options: { serializer: Api::V1::Users::Accounts::Serializers::UserAccount }
         end
-
-        def confirm_account
-          endpoint operation: Api::V1::Users::Accounts::Operations::Confirm,
-                   renderer_options: { serializer: Api::V1::Users::Accounts::Serializers::UserAccount },
-                   options: { current_user: }
-        end
       end
     end
   end

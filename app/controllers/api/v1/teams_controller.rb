@@ -34,11 +34,6 @@ module Api
                  renderer_options: { serializer: Api::V1::Teams::Serializers::Show },
                  options: { current_user: }
       end
-
-      def destroy
-        endpoint operation: Api::V1::Teams::Operations::Destroy,
-                 options: { current_user: }
-      end
     end
   end
 end
