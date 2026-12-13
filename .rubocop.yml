@@ -40,6 +40,9 @@ Lint/AmbiguousBlockAssociation:
 
 Naming/VariableNumber:
   EnforcedStyle: 'snake_case'
+  AllowedIdentifiers:
+    - mswin64
+    - x64_mingw
 
 Naming/RescuedExceptionsVariableName:
   PreferredName: error

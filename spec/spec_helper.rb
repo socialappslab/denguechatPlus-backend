@@ -6,7 +6,6 @@ ENV['RAILS_ENV'] ||= 'test'
 require_relative '../config/environment'
 abort('The Rails environment is running in production mode!') if Rails.env.production?
 
-require 'dry/container/stub'
 require 'rspec/rails'
 require 'super_diff/rspec-rails'
 require 'test_prof/recipes/rspec/let_it_be'
@@ -42,10 +41,6 @@ RSpec.configure do |config|
   config.include ActiveSupport::Testing::TimeHelpers
   config.include Helpers
   config.include ActionDispatch::TestProcess::FixtureFile
-
-  config.before(:each, :redis) do
-    mock_redis.flushall
-  end
 
   config.before do
     allow(Redis).to receive(:new).and_return(MockRedis.new)

@@ -7,9 +7,6 @@ module Api
         module Operations
           class Destroy < ApplicationOperation
             include Dry::Transaction
-            include Inject[
-                      flush_session_by_token: 'sessions.flush_session_by_token'
-                    ]
             tee :params
             step :flush_session
 
@@ -22,7 +19,7 @@ module Api
             def flush_session
               return Failure({ ctx: @ctx, type: :gone }) unless @current_user && @found_token
 
-              result = flush_session_by_token.call(@found_token, @current_user)
+              result = Api::V1::Lib::Services::Sessions::FlushSessionByToken.call(@found_token, @current_user)
               if result&.positive?
                 Success({ ctx: @ctx, type: :destroyed })
               else
