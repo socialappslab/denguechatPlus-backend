@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require 'spec_helper'
-
 RSpec.describe Services::VisitHouseStatusUpdater do
   describe '.apply_and_tariki_reached?' do
     let(:country) { Country.create!(name: 'Peru') }

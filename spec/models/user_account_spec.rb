@@ -1,53 +1,42 @@
 # frozen_string_literal: true
 
-# == Schema Information
-#
-# Table name: user_accounts
-#
-#  id                    :bigint           not null, primary key
-#  code_recovery_sent_at :datetime
-#  discarded_at          :datetime
-#  failed_attempts       :integer          default(0)
-#  password_digest       :string
-#  phone                 :string
-#  status                :integer          default("pending")
-#  username              :string
-#  created_at            :datetime         not null
-#  updated_at            :datetime         not null
-#  user_profile_id       :bigint
-#
-# Indexes
-#
-#  index_user_accounts_on_discarded_at     (discarded_at)
-#  index_user_accounts_on_phone            (phone) UNIQUE
-#  index_user_accounts_on_user_profile_id  (user_profile_id)
-#  index_user_accounts_on_username         (username) UNIQUE
-#
-# Foreign Keys
-#
-#  fk_rails_...  (user_profile_id => user_profiles.id)
-#
-RSpec.describe Role do
-  context 'fields' do
-    it { is_expected.to have_db_column(:name).of_type(:string) }
-    it { is_expected.to have_db_column(:resource_type).of_type(:string) }
-    it { is_expected.to have_db_column(:resource_id).of_type(:integer) }
-    it { is_expected.to have_db_column(:created_at).of_type(:datetime) }
-    it { is_expected.to have_db_column(:updated_at).of_type(:datetime) }
+RSpec.describe UserAccount do
+  describe 'credential normalization on save' do
+    it 'stores the username and password lowercased and without spaces' do
+      account = create(:user_account, username: 'Ana Maria', password: 'Pass Word1')
+
+      expect(account.reload.username).to eq('anamaria')
+      expect(account.authenticate('password1')).to eq(account)
+    end
+
+    it 'strips spaces from the phone' do
+      expect(create(:user_account, phone: '+51 999 888 777').reload.phone).to eq('+51999888777')
+    end
   end
 
-  context 'indexes' do
-    it { is_expected.to have_db_index(%i[name resource_type resource_id]) }
+  describe '#normalized_phone' do
+    it 'prefixes a missing plus sign' do
+      expect(build(:user_account, phone: '51999888777').normalized_phone).to eq('+51999888777')
+    end
+
+    it 'returns an empty string without a phone' do
+      expect(build(:user_account, phone: nil).normalized_phone).to eq('')
+    end
   end
 
-  context 'relations' do
-    it { is_expected.to have_many(:user_profiles_roles).dependent(:destroy) }
-    it { is_expected.to have_many(:user_profiles).through(:user_profiles_roles) }
-    it { is_expected.to belong_to(:resource).optional }
+  describe '#role' do
+    it 'returns the highest ranked role' do
+      account = create(:user_account)
+      account.roles << Role.create!(name: Constants::Role::BRIGADIST) << Role.create!(name: Constants::Role::ADMIN)
+
+      expect(account.role.name).to eq(Constants::Role::ADMIN)
+    end
   end
 
-  context 'validations' do
-    it { is_expected.to validate_inclusion_of(:resource_type).in_array(Rolify.resource_types) }
-    it { is_expected.to validate_inclusion_of(:name).in_array(Constants::Role::ALLOWED_NAMES) }
+  it 'hides discarded accounts from the default scope' do
+    account = create(:user_account)
+    account.discard
+
+    expect(described_class.find_by(id: account.id)).to be_nil
   end
 end

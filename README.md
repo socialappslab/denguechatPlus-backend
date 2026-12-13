@@ -12,7 +12,7 @@ DengueChatPlus-Backend is a Ruby and Ruby on Rails application responsible for a
 - **app/concepts:** This directory contains a folder for each concept (usually, each main model) of the application. A concept is a functionality of the application.  
   - **lib:** This directory contains shared libraries and modules.  
   - **operation:** Encapsulate the business logic and processes of the application.  
-  - **contract:** Define validations and schemas for the data. Contracts ensure the data is correct before proceeding to the business logic. They use Reform to define and validate forms more explicitly and modularly.  
+  - **contract:** Define validations and schemas for the data. Contracts ensure the data is correct before proceeding to the business logic. They use dry-validation.  
   - **serializers:** Used to define serializers responsible for transforming Ruby objects into specific formats, such as JSON or XML, that can be sent to a client through the API.  
 - **config:** This directory contains files for the configuration of the application, routing, databases, among others.  
 - **db:** Here we find the current schema and database migrations.  

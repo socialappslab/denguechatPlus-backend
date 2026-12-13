@@ -32,7 +32,7 @@ gem 'tzinfo-data', platforms: %i[mswin mswin64 mingw x64_mingw jruby]
 gem 'bootsnap', require: false
 
 # Use Active Storage variants [https://guides.rubyonrails.org/active_storage_overview.html#transforming-images]
-gem "image_processing", "~> 1.2"
+gem 'image_processing', '~> 1.2'
 
 # Use Rack CORS for handling Cross-Origin Resource Sharing (CORS), making cross-origin Ajax possible
 gem 'rack-cors'
@@ -41,15 +41,14 @@ gem 'rack-cors'
 gem 'zxcvbn-ruby', require: 'zxcvbn'
 
 # Decorators/View-Models for Rails Applications
-gem 'draper', '~> 4.0'
 
 # Pagination
 gem 'pagy', '3.10.0'
 gem 'pagy_cursor', '0.2.2'
 
 # JSON:API Serializer
-gem 'jsonapi-serializer', '~> 2.2'
 gem 'alba'
+gem 'jsonapi-serializer', '~> 2.2'
 gem 'jwt'
 gem 'jwt_sessions'
 # Role management
@@ -73,11 +72,8 @@ gem 'sidekiq-scheduler'
 # External API's
 gem 'httparty'
 
-#Audit tables
+# Audit tables
 gem 'paper_trail'
-
-# Fulltext search
-gem 'pg_search', '~> 2.3'
 
 # ActiveRecord Bulk import
 gem 'activerecord-import', '~> 1.4'
@@ -88,17 +84,13 @@ gem 'aws-sdk-s3', require: false
 # Dry gems
 gem 'dry-monads'
 gem 'dry-validation'
-gem 'dry-auto_inject'
-gem 'reform'
-gem 'simple_endpoint', '~> 2.0'
-gem 'dry-container'
 gem 'ffaker'
+gem 'simple_endpoint', '~> 2.0'
 
 # Error login and tracking
-gem "stackprof"
-gem "sentry-ruby"
-gem "sentry-rails"
-
+gem 'sentry-rails'
+gem 'sentry-ruby'
+gem 'stackprof'
 
 # SMS with twilio
 gem 'twilio-ruby', '~> 7.3.6'
@@ -110,7 +102,7 @@ gem 'browser'
 gem 'rack-attack'
 
 # Read spreadsheets
-gem "roo", "~> 3.0.0"
+gem 'roo', '~> 3.0.0'
 
 group :development, :test do
   gem 'annotate'

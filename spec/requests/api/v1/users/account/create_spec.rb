@@ -3,54 +3,63 @@
 RSpec.describe 'ApiDoc::V1::Users::Account::Api', :dox do
   include ApiDoc::V1::Users::Account::Api
 
-  describe 'POST #create' do
+  describe 'POST /api/v1/users/accounts' do
     include ApiDoc::V1::Users::Account::Create
 
-    let(:user_profile_attrs) { attributes_for(:user_account) }
-    let(:email) { user_profile_attrs[:email] }
-    let(:password) { user_profile_attrs[:password] }
-    let(:redirect_to) { '/redirect_to' }
+    subject(:sign_up) { post '/api/v1/users/accounts', params:, as: :json }
+
+    let(:neighborhood) { create(:neighborhood) }
+    let(:organization) { create(:organization) }
+    let(:credentials) { { username: 'Ana', password: 'secret123' } }
     let(:params) do
-      {
-        email:,
-        password:,
-        redirect_to:
-      }
+      credentials.merge(
+        userProfile: {
+          firstName: 'Ana', lastName: 'Pérez',
+          cityId: neighborhood.city_id, neighborhoodId: neighborhood.id, organizationId: organization.id
+        }
+      )
     end
-    let(:base_path) { '/api/v1' }
+    let(:errors) { response.parsed_body['errors'] }
 
-    describe 'Success' do
-      before do
-        post "#{base_path}/users/accounts", params:, headers:
-      end
+    before { Role.create!(name: Constants::Role::BRIGADIST) }
 
-      it 'creates new user account' do
-        expect(response).to match_json_schema('users/accounts/create')
-        expect(response).to match_resource_type('userAccount')
-        expect(response).to be_created
+    it 'creates a pending brigadista account with its profile' do
+      expect { sign_up }.to change(UserAccount.unscoped, :count).by(1)
+
+      account = UserAccount.unscoped.last
+      expect(response).to have_http_status(:ok)
+      expect(account).to have_attributes(username: 'ana', status: 'pending')
+      expect(account.roles.pluck(:name)).to eq([Constants::Role::BRIGADIST])
+      expect(account.user_profile).to have_attributes(first_name: 'Ana', neighborhood_id: neighborhood.id)
+    end
+
+    context 'with only a phone' do
+      let(:credentials) { { phone: '+51999888777', password: 'secret123' } }
+
+      it 'creates the account' do
+        expect { sign_up }.to change(UserAccount.unscoped, :count).by(1)
+        expect(UserAccount.unscoped.last.phone).to eq('+51999888777')
       end
     end
 
-    describe 'Failure' do
-      context 'when email is already used' do
-        let(:user_account) { create(:user_account, :with_profile, email:) }
+    context 'without username or phone' do
+      let(:credentials) { { password: 'secret123' } }
 
-        before do
-          user_account
-          post "#{base_path}/users/accounts", params:, headers:
-        end
+      it 'asks for a credential' do
+        sign_up
 
-        include_examples 'renders errors'
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(errors.pluck('field')).to include('phone', 'username')
       end
+    end
 
-      context 'when empty params' do
-        let(:params) { {} }
+    context 'when the username is taken' do
+      before { create(:user_account, username: 'ana') }
 
-        before do
-          post "#{base_path}/users/accounts", params:, headers:
-        end
-
-        include_examples 'renders errors'
+      it 'is rejected' do
+        expect { sign_up }.not_to change(UserAccount.unscoped, :count)
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(errors).to include(a_hash_including('field' => 'username'))
       end
     end
   end

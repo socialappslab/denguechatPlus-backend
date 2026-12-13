@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require 'spec_helper'
-
 RSpec.describe Api::V1::Questionnaires::Serializers::Show do
   subject(:serialized_questionnaire) { described_class.new(questionnaire).serializable_hash }
 
