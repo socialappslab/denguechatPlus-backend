@@ -12,30 +12,19 @@ Rails.application.routes.draw do
     namespace :v1 do
       resources :users, only: %i[index update show] do
         get 'me', on: :collection, action: :show_current_user
-        get 'get_by_id/:id', on: :collection, action: :show
         put 'change_team/', on: :collection, action: :change_team
-        put 'update_password/', on: :collection, action: :update_password
         put 'change_house_block', on: :collection, action: :change_house_blocks
         put 'change_assignment', on: :collection, action: :change_assignment
         put 'change_avatar', on: :collection, action: :change_avatar
-
-        member do
-          put 'change_status'
-        end
       end
       resources :roles, only: %i[index update create]
       resources :avatars, only: %i[index]
-      resources :permissions, only: %i[index show]
+      resources :permissions, only: %i[index]
       namespace :users do
         resource :session, only: %i[create destroy], controller: :sessions do
           post 'refresh_token'
-          post 'validate_code'
         end
-        resource :accounts, only: %i[create], controller: :accounts do
-          collection do
-            post 'confirm_account'
-          end
-        end
+        resource :accounts, only: %i[create], controller: :accounts
       end
       resources :recovery_password, only: [] do
         collection do
@@ -44,24 +33,15 @@ Rails.application.routes.draw do
           post 'new_password', to: 'recovery_password#new_password'
         end
       end
-      resources :organizations do
-        collection do
-          delete :destroy
-        end
-      end
-      resources :locations, only: %i[index]
-      resources :special_places do
-        collection do
-          delete :destroy
-        end
-      end
-      resources :houses, only: %i[index update] do
+      resources :organizations, only: %i[index]
+      resources :special_places, only: %i[index]
+      resources :houses, only: %i[index] do
         collection do
           get :list_to_visit
           get :orphan_houses
         end
       end
-      resources :house_blocks, only: %i[index update create] do
+      resources :house_blocks, only: %i[index update] do
         get 'risk', to: 'house_blocks#risk', on: :member
       end
       resources :visits, only: %i[create index show update destroy] do
@@ -74,7 +54,7 @@ Rails.application.routes.draw do
           get :download_information
         end
       end
-      resources :questionnaires, only: %i[current] do
+      resources :questionnaires, only: [] do
         collection do
           get :current
         end
@@ -83,62 +63,36 @@ Rails.application.routes.draw do
         member do
           post 'like'
         end
-        resources :comments do
+        resources :comments, only: %i[create destroy] do
           member do
             post 'like'
           end
         end
       end
-      resources :points, only: %i[accumulated_points] do
+      resources :points, only: [] do
         collection do
           get :accumulated_points
-          get :ranking
         end
       end
-      resources :comments, only: [] do
-        resources :likes, only: %i[create destroy]
-      end
-      resources :teams do
-        collection do
-          delete :destroy
-        end
+      resources :teams, only: %i[index create show update] do
         get 'stats', to: 'teams#stats', on: :member
       end
-      resources :countries do
-        collection do
-          delete :destroy
-        end
-        resources :states do
-          collection do
-            delete :destroy
-          end
-          resources :cities do
-            collection do
-              delete :destroy
-            end
-            resources :neighborhoods do
-              collection do
-                delete :destroy
-              end
-              resources :wedges, only: :index
-            end
-          end
+      resources :countries, only: [] do
+        resources :states, only: [] do
+          resources :cities, only: %i[index create show update]
         end
       end
-      resources :neighborhoods, only: %i[show index] do
+      resources :neighborhoods, only: [] do
         get '/', to: 'neighborhoods#list_by_iquitos_location', on: :collection
-        get '/', to: 'neighborhoods#show', on: :member
       end
-      resources :cities, only: %i[show index] do
+      resources :cities, only: [] do
         get '/', to: 'cities#list_by_country_and_state_assumption', on: :collection
-        get '/', to: 'cities#show_by_country_and_state_assumption', on: :member
       end
-      resources :wedges, except: :index do
+      resources :wedges, only: [] do
         get '/', to: 'public/wedges#index', on: :collection
-        get 'house_blocks', to: 'wedges#house_blocks', on: :member
         get 'stats', to: 'wedges#stats', on: :member
       end
-      resources :reports do
+      resources :reports, only: [] do
         get :house_status, on: :collection, action: :house_status
         get :brigadists_performance, on: :collection, action: :brigadists_performance
         get :tariki_houses, on: :collection, action: :tariki_houses
@@ -146,24 +100,12 @@ Rails.application.routes.draw do
       end
 
       namespace :public do
-        resources :countries, only: %i[show index] do
-          resources :states, only: %i[show index] do
-            resources :cities, only: %i[show index] do
-              resources :neighborhoods, only: %i[show index] do
-                resources :wedges, only: %i[show index]
-              end
-            end
-          end
-        end
-        resources :wedges, only: %i[show index]
-        resources :organizations, only: %i[index show], controller: '/api/v1/organizations'
-        resources :cities, only: %i[show index] do
+        resources :organizations, only: %i[index], controller: '/api/v1/organizations'
+        resources :cities, only: [] do
           get '/', to: '/api/v1/cities#list_by_country_and_state_assumption', on: :collection
-          get '/', to: '/api/v1/cities#show_by_country_and_state_assumption', on: :member
         end
-        resources :neighborhoods, only: %i[show index] do
+        resources :neighborhoods, only: [] do
           get '/', to: '/api/v1/neighborhoods#list_by_iquitos_location', on: :collection
-          get '/', to: '/api/v1/neighborhoods#show', on: :member
         end
       end
 

@@ -26,11 +26,6 @@ module Api
                  renderer_options: { serializer: Api::V1::Inspections::Serializers::ShowWithoutQuestionnaire },
                  options: { current_user: }
       end
-
-      def destroy
-        endpoint operation: Api::V1::Inspections::Operations::Destroy,
-                 options: { current_user: }
-      end
     end
   end
 end

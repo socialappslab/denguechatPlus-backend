@@ -10,14 +10,6 @@ module Api
                  },
                  options: { current_user: }
       end
-
-      def show
-        endpoint operation: Api::V1::Permissions::Operations::Show,
-                 renderer_options: {
-                   serializer: Api::V1::Permissions::Serializers::Show
-                 },
-                 options: { current_user: }
-      end
     end
   end
 end
