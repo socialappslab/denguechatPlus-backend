@@ -19,13 +19,13 @@ module Api
 
             rule(:phone) do |_type, _phone|
               if (values[:type].eql?('phone') || values[:type].eql?('sms')) && values[:phone].nil?
-                key(:type).failure(text: :user_credential_requirement, predicate: :filled?)
+                key(:phone).failure(text: :user_credential_requirement, predicate: :filled?)
               end
             end
 
             rule(:password) do |_type, _password|
               if (values[:type].eql?('phone') || values[:type].eql?('username')) && values[:password].nil?
-                key(:type).failure(text: :user_credential_requirement, predicate: :filled?)
+                key(:password).failure(text: :user_credential_requirement, predicate: :filled?)
               end
             end
 

@@ -20,7 +20,7 @@ module Api
               return Failure({ ctx: @ctx, type: :gone }) unless @current_user && @found_token
 
               result = Api::V1::Lib::Services::Sessions::FlushSessionByToken.call(@found_token, @current_user)
-              if result&.positive?
+              if result
                 Success({ ctx: @ctx, type: :destroyed })
               else
                 Failure({ ctx: @ctx, type: :gone })
