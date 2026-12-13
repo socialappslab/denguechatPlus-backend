@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require 'spec_helper'
-
 RSpec.describe 'GET /api/v1/teams/:id' do
   let(:city) { fixture_city }
   let(:sector) { fixture_sector(city) }

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Minimal records for brigade stats, rewards and risk specs. The FactoryBot factories predate the current schema.
+# Minimal records for brigade stats, rewards and risk specs.
 module BrigadeFixtures
   def fixture_city(name = 'Iquitos')
     country = Country.create!(name: "#{name} country")
