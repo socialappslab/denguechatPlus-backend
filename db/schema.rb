@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_11_08_000000) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_18_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
   enable_extension "unaccent"
@@ -508,6 +508,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_08_000000) do
     t.datetime "discarded_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "starts_at"
     t.index ["code"], name: "index_reward_types_on_code", unique: true
     t.index ["discarded_at"], name: "index_reward_types_on_discarded_at"
   end
