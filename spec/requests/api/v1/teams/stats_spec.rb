@@ -54,6 +54,15 @@ RSpec.describe 'GET /api/v1/teams/:id/stats' do
     )
   end
 
+  it 'counts all history even when rewards count from a start date' do
+    RewardType.create!(code: 'skin', metric: 'worked_houses', starts_at: Time.current)
+    RewardType.create!(code: 'star', metric: 'positive_containers', starts_at: Time.current)
+
+    stats(as: member)
+
+    expect(response.parsed_body.dig('data', 'attributes')).to include('housesWorked' => 4, 'positiveContainers' => 2)
+  end
+
   it 'lets an admin read any team' do
     stats(as: fixture_member(other_team, first_name: 'Admin', role: 'admin'))
 

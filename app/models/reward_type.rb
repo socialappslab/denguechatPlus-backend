@@ -13,6 +13,7 @@
 #  name_es      :string
 #  name_pt      :string
 #  position     :integer          default(0), not null
+#  starts_at    :datetime
 #  created_at   :datetime         not null
 #  updated_at   :datetime         not null
 #
