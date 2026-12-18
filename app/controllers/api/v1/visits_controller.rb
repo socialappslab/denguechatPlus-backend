@@ -35,12 +35,6 @@ module Api
                  options: { current_user: }
       end
 
-      def inspections
-        endpoint operation: Api::V1::Visits::Operations::ShowInspection,
-                 renderer_options: { serializer: Api::V1::Visits::Serializers::ShowInspection },
-                 options: { current_user: }
-      end
-
       def download_information
         endpoint operation: Api::V1::Visits::Operations::DownloadCsv,
                  options: { current_user: }

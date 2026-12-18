@@ -172,4 +172,37 @@ namespace :data_migration do
     end
     puts "Granted #{granted} rewards"
   end
+
+  desc 'Restart brigadista rewards from STARTS_AT (e.g. STARTS_AT="2027-01-05 00:00 -03:00"): count only visits ' \
+       'from then, delete earlier awards, unpin skins no longer earned and apply the catalog thresholds'
+  task reset_user_rewards: :environment do
+    starts_at = Time.zone.parse(ENV.fetch('STARTS_AT', ''))
+    abort('Set STARTS_AT, e.g. STARTS_AT="2027-01-05 00:00 -03:00"') unless starts_at
+
+    deleted = profiles_reset = 0
+    ApplicationRecord.transaction do
+      # Awards granted before this start counted all history, even when earned after a past STARTS_AT.
+      # A rerun with the same start keeps the awards earned since then.
+      rerun = RewardType.kept.distinct.pluck(:starts_at) == [starts_at]
+      RewardType.kept.find_each { |type| type.update!(starts_at:) }
+      deleted = (rerun ? UserReward.where(earned_at: ...starts_at) : UserReward).delete_all
+
+      earned_skin = UserReward.joins('JOIN user_accounts ON user_accounts.id = user_rewards.earner_id')
+                              .where(earner_type: UserAccount.name)
+                              .where('user_accounts.user_profile_id = user_profiles.id')
+                              .where('user_rewards.reward_level_id = user_profiles.equipped_reward_level_id')
+      profiles_reset = UserProfile.where.not(equipped_reward_level_id: nil).where.not(earned_skin.arel.exists)
+                                  .update_all(equipped_reward_level_id: nil, skin_manually_chosen: false,
+                                              updated_at: Time.current)
+
+      REWARD_TYPES_DATA.each do |type_data|
+        levels = RewardType.find_by!(code: type_data[:code]).reward_levels
+        type_data[:levels].each { |level| levels.find_by!(code: level[:code]).update!(threshold: level[:threshold]) }
+      end
+    end
+
+    puts "Rewards count from #{starts_at}. Deleted #{deleted} awards; unpinned #{profiles_reset} skins."
+    RewardLevel.joins(:reward_type).order('reward_types.code', :threshold).pluck('reward_types.code', :code, :threshold)
+               .each { |type, level, threshold| puts "  #{type} #{level}: #{threshold}" }
+  end
 end

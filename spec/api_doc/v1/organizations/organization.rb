@@ -26,40 +26,6 @@ module ApiDoc
           )
         end
       end
-
-      document :show do
-        action 'Show organization' do
-          path "#{ENDPOINT}{?include}"
-        end
-      end
-
-      document :create do
-        action 'Create a organization' do
-          params(
-            name: {
-              type: :string,
-              required: :required,
-              value: 'Tariki'
-            }
-          )
-        end
-      end
-
-      document :update do
-        action 'Update a organization' do
-          params(
-            name: {
-              type: :string,
-              required: :required,
-              value: 'Tariki 2'
-            }
-          )
-        end
-      end
-
-      document :delete do
-        action 'Remove organization/s'
-      end
     end
   end
 end

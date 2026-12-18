@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require 'spec_helper'
 require 'rake'
 
 RSpec.describe 'data_migration:seed_reward_catalog' do # rubocop:disable RSpec/DescribeClass

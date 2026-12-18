@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require 'spec_helper'
-
 RSpec.describe 'GET /api/v1/users/me rewards' do
   let(:team) { fixture_team(sector: fixture_sector(fixture_city)) }
   let(:account) { fixture_member(team) }

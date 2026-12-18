@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require 'spec_helper'
-
 RSpec.describe Api::V1::Inspections::Contracts::Create do
   subject(:result) { described_class.kall(params) }
 

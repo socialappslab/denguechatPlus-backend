@@ -10,6 +10,8 @@ en:
         phone:
           user_phone_unique?: This phone number is being used by another account
           user_credential_requirement: You need provide us at least a phone number to continue.
+        password:
+          user_credential_requirement: You need to provide a password to continue.
 
 es:
   dry_validation:
@@ -23,3 +25,5 @@ es:
         phone:
           user_phone_unique?: El numero de telefono ya está siendo utilizado por otra cuenta.
           user_credential_requirement: Debes proveernos al menos un numero de telefono para continuar.
+        password:
+          user_credential_requirement: Debes ingresar una contraseña para continuar.

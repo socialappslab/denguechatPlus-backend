@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require 'spec_helper'
-
 RSpec.describe 'GET /api/v1/wedges/:id/stats' do
   let(:sector) { fixture_sector(fixture_city) }
   let(:team) { fixture_team(sector:) }
@@ -25,6 +23,15 @@ RSpec.describe 'GET /api/v1/wedges/:id/stats' do
                                                  headers: auth_headers_for(admin)
 
     expect(response.parsed_body.dig('data', 'attributes')).to include('housesWorked' => 2, 'housesVisited' => 2)
+  end
+
+  it 'counts all history even when rewards count from a start date' do
+    RewardType.create!(code: 'skin', metric: 'worked_houses', starts_at: Time.current)
+
+    get "/api/v1/wedges/#{team.wedge_id}/stats", params: { from: '2026-10-01', to: '2026-10-31' },
+                                                 headers: auth_headers_for(admin)
+
+    expect(response.parsed_body.dig('data', 'attributes')).to include('housesWorked' => 2)
   end
 
   it 'reports the number of houses with aedes next to their percentage' do

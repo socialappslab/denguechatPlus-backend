@@ -29,25 +29,10 @@
 #
 FactoryBot.define do
   factory :user_account do
-    email { FFaker::Internet.unique.email }
-    password { 'Password1' }
-    password_confirmation { password }
-    user_profile { nil }
-    locked { false }
-    locked_at { nil }
-    discarded_at { nil }
-    confirmed_at { Time.current }
-
-    trait :with_profile do
-      user_profile { association(:user_profile) }
-    end
-
-    trait :without_confirmation do
-      confirmed_at { nil }
-    end
-
-    trait :locked do
-      locked { true }
-    end
+    sequence(:username) { |n| "user#{n}" }
+    sequence(:phone) { |n| "+5190000#{n.to_s.rjust(4, '0')}" }
+    password { 'password123' }
+    status { :active }
+    user_profile
   end
 end

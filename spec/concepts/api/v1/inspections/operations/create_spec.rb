@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require 'spec_helper'
-
 RSpec.describe Api::V1::Inspections::Operations::Create do
   subject(:result) { described_class.call(params:, current_user:) }
 
@@ -40,6 +38,8 @@ RSpec.describe Api::V1::Inspections::Operations::Create do
     allow(Services::RiskColorCalculator).to receive(:inspection_color).and_return(Constants::RiskColor::YELLOW)
     allow(inspections).to receive(:create!).and_return(inspection)
     allow(Services::VisitHouseStatusUpdater).to receive(:apply_and_tariki_reached?).and_return(false)
+    allow(Api::V1::Rewards::Services::Baseline).to receive(:call).with(visit_user).and_return({})
+    allow(Api::V1::Rewards::Services::Evaluate).to receive(:safe_call)
   end
 
   it 'creates a container with server-derived attributes' do

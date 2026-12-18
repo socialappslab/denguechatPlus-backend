@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require 'spec_helper'
 require Rails.root.join('app/lib/services/risk_color_calculator')
 
 RSpec.describe Services::RiskColorCalculator do

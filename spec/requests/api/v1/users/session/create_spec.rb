@@ -3,101 +3,111 @@
 RSpec.describe 'Api::V1::Users::Sessions', :dox do
   include ApiDoc::V1::Users::Session::Api
 
-  let(:password) { 'Password1!' }
-  let(:user_profile) do
-    create(:user_profile, :with_account, password:)
-  end
-  let(:user_account) { user_profile.user_account }
-  let(:base_path) { '/api/v1' }
+  let(:account) { create(:user_account, username: 'ana', phone: '+51999888777', password: 'secret123') }
 
-  shared_examples 'renders unauthenticated error' do
-    it 'renders unauthenticated error' do
-      expect(response).to be_unauthorized
-      expect(response).to match_json_schema('errors')
-    end
-  end
-
-  describe 'POST #create' do
+  describe 'POST /api/v1/users/session' do
     include ApiDoc::V1::Users::Session::Create
 
-    let(:params) do
-      {
-        email: user_account.email,
-        password:
-      }
-    end
+    subject(:log_in) { post '/api/v1/users/session', params:, as: :json }
 
-    before do
-      post "#{base_path}/users/session", params:, as: :json
-    end
+    let(:errors) { response.parsed_body['errors'] }
 
-    describe 'Success' do
-      it 'renders user whose session was created' do
-        expect(response).to match_json_schema('users/sessions/create')
-        expect(response).to match_resource_type('userProfile')
-        expect(response).to be_created
+    before { account }
+
+    context 'with username and password' do
+      let(:params) { { type: 'username', username: 'ANA', password: 'SECRET123' } }
+
+      it 'logs in case-insensitively and returns tokens' do
+        log_in
+
+        expect(response).to have_http_status(:created)
+        expect(response.parsed_body.dig('meta', 'jwt', 'res', 'access')).to be_present
+        expect(response.parsed_body.dig('meta', 'jwt', 'res', 'refresh')).to be_present
       end
     end
 
-    describe 'Failure' do
-      context 'when credential are wrong' do
-        let(:params) do
-          {
-            email: user_account.email,
-            password: 'password'
-          }
-        end
+    context 'with phone and password' do
+      let(:params) { { type: 'phone', phone: '+51999888777', password: 'secret123' } }
 
-        include_examples 'renders unauthenticated error'
+      it 'logs in' do
+        log_in
+
+        expect(response).to have_http_status(:created)
+      end
+    end
+
+    context 'with a wrong password' do
+      let(:params) { { type: 'username', username: 'ana', password: 'wrong' } }
+
+      it 'is unauthorized and counts the failed attempt' do
+        expect { log_in }.to change { account.reload.failed_attempts }.by(1)
+        expect(response).to have_http_status(:unauthorized)
+      end
+    end
+
+    context 'with an unknown username' do
+      let(:params) { { type: 'username', username: 'nobody', password: 'secret123' } }
+
+      it 'is unauthorized' do
+        log_in
+
+        expect(response).to have_http_status(:unauthorized)
+      end
+    end
+
+    context 'when the account is pending' do
+      let(:account) { create(:user_account, username: 'ana', password: 'secret123', status: :pending) }
+      let(:params) { { type: 'username', username: 'ana', password: 'secret123' } }
+
+      it 'is rejected' do
+        log_in
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(errors.first['detail']).to eq('your account is pending to active')
+      end
+    end
+
+    context 'when type is phone and the phone is missing' do
+      let(:params) { { type: 'phone', password: 'secret123' } }
+
+      it 'asks for the phone' do
+        log_in
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(errors).to include(a_hash_including('field' => 'phone'))
+      end
+    end
+
+    context 'when the password is missing' do
+      let(:params) { { type: 'username', username: 'ana' } }
+
+      it 'asks for the password' do
+        log_in
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(errors).to include(a_hash_including('field' => 'password'))
       end
     end
   end
 
-  describe 'DELETE #destroy' do
+  describe 'DELETE /api/v1/users/session' do
     include ApiDoc::V1::Users::Session::Destroy
 
-    let(:unexpected_action) { nil }
     let(:refresh_token) do
-      JWTSessions.access_exp_time = 3600
-      JWTSessions::Session.new(
-        access_claims: { exp: Time.now.to_i },
-        payload: { user_account_id: user_account.id },
-        refresh_payload: { 'user_account_id' => user_account.id },
-        namespace: "user-account-#{user_account.id}"
-      ).login[:refresh]
-    end
-    let(:headers) { { 'X-Refresh-Token': refresh_token } }
-
-    before do
-      unexpected_action
-      delete "#{base_path}/users/session", headers:, as: :json
+      payload = { account_id: account.id, app: 'dengue_chat_plus', verify_aud: true }
+      JWTSessions::Session.new(payload:, refresh_payload: payload).login[:refresh]
     end
 
-    describe 'Success' do
-      it 'flushes token' do
-        expect([410, 214].include?(response.status)).to be true
-        expect(response.body).to be_empty
-      end
+    it 'flushes the session' do
+      delete '/api/v1/users/session', headers: { 'X-Refresh-Token' => refresh_token }
+
+      expect(response).to have_http_status(:no_content)
     end
 
-    describe 'Failure' do
-      context 'when wrong token' do
-        let(:headers) { { 'X-Refresh-Token': 'wrong_token' } }
+    it 'rejects an invalid refresh token' do
+      delete '/api/v1/users/session', headers: { 'X-Refresh-Token' => 'wrong' }
 
-        include_examples 'renders unauthenticated error'
-      end
-
-      context 'when refresh token not found' do
-        let(:unexpected_action) do
-          allow(Api::V1::Lib::Services::Sessions::FlushSessionByToken)
-            .to receive(:call).and_return(false)
-        end
-
-        it 'returns gone status' do
-          expect(response.body).to be_empty
-          expect(response).to have_http_status(:gone)
-        end
-      end
+      expect(response).to have_http_status(:unauthorized)
     end
   end
 end
