@@ -5,7 +5,7 @@ module Api
     module Users
       module Accounts
         module Queries
-          class Index
+          class Index # rubocop:disable Metrics/ClassLength
             include Api::V1::Lib::Queries::QueryHelper
 
             def initialize(filter, sort)
@@ -30,6 +30,7 @@ module Api
                     .then { |relation| team_id(relation) }
                     .then { |relation| status_clause(relation) }
                     .then { |relation| role_name_clause(relation) }
+                    .then { |relation| role_clause(relation) }
                     .then { |relation| without_team(relation) }
                     .then { |relation| sort_clause(relation) }
             end
@@ -118,6 +119,12 @@ module Api
                                       .where('LOWER(roles.name) ILIKE unaccent(?)', "%#{role_name}%")
                          end
               relation.where(id: matching.select(:id))
+            end
+
+            def role_clause(relation)
+              return relation if @filter.nil? || @filter[:role].blank?
+
+              relation.where(user_account: UserAccount.joins(:roles).where(roles: { name: @filter[:role] }))
             end
 
             def without_team(relation)
