@@ -19,6 +19,7 @@ module Api
                 optional(:username).maybe(:string)
                 optional(:status).maybe(:array)
                 optional(:role_name).maybe(:string)
+                optional(:role).maybe(:string)
                 optional(:team_id).maybe(:integer)
                 optional(:without_team)
               end
@@ -33,7 +34,7 @@ module Api
             rule(:filter) do |_status|
               if value && value[:status] && !value[:status].empty?
                 available_status = Constants::User::STATUS
-                if (value[:status] & available_status).empty?
+                unless value[:status].intersect?(available_status)
                   key(:status).failure(text: "you need choose some of them: #{available_status.join(', ')}",
                                        predicate: :includes?)
                 end
