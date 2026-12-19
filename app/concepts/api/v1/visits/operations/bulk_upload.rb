@@ -919,17 +919,17 @@ module Api
                   {
                     breeding_site_type_id: option_identifier(breeding_site_type_option),
                     container_protection_ids: option_identifiers(container_protection_options),
-                    other_protection: r[:container_protection].last,
+                    other_protection: r[:container_protection].last.presence,
                     elimination_method_type_ids: option_identifiers(elimination_method_type_options),
-                    other_elimination_method: r[:elimination_method_type].last,
+                    other_elimination_method: r[:elimination_method_type].last.presence,
                     quantity_founded: 1,
                     was_chemically_treated: r[:was_chemically_treated],
                     type_content_id: option_identifiers(type_content_options),
                     water_source_type_ids: option_identifiers(water_source_type_options),
-                    other_water_source: r[:water_source_type].last,
+                    water_source_other: r[:water_source_type].last.presence,
                     has_water: true,
                     location: location_to_enum(r[:location])
-                  }
+                  }.compact
                 end,
                 notes: row[:notes] || '',
                 was_offline: true
