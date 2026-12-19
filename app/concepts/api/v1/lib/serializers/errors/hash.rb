@@ -51,7 +51,8 @@ module Api
               resource = error.try(:resource)
               return '' if resource.nil? || resource.blank?
 
-              Constants::PermissionCodes::CODE.fetch(resource.to_sym)
+              resource = resource.to_sym
+              Constants::PermissionCodes::CODE.fetch(resource, resource)
             end
           end
         end
