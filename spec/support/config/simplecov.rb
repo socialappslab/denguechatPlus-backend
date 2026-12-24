@@ -11,5 +11,3 @@ SimpleCov.formatters = SimpleCov::Formatter::MultiFormatter.new(
 
 SimpleCov.minimum_coverage(100)
 SimpleCov.start('rails') { add_filter(%r{^/spec/}) } if ARGV.grep(/spec.\w+/).empty?
-
-require 'undercover'

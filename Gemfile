@@ -127,7 +127,6 @@ group :development, :test do
   gem 'shoulda-matchers', '~> 5.2'
   gem 'simplecov', '~> 0.21'
   gem 'simplecov-lcov', '~> 0.8'
-  gem 'undercover', '~> 0.4'
 end
 
 group :development do
