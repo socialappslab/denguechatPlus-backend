@@ -54,6 +54,53 @@ RSpec.describe 'GET /api/v1/house_blocks/:id/risk' do
     )
   end
 
+  describe 'the periods the app offers' do
+    let(:history) do
+      {
+        changed_on_period_start: [%w[2025-05-01 yellow], %w[2026-06-24 green]],
+        back_to_start_color: [%w[2025-06-01 green], %w[2026-08-01 yellow], %w[2026-10-01 green]],
+        back_to_start_color_recently: [%w[2025-06-01 red], %w[2026-12-01 yellow], %w[2026-12-20 red]],
+        changed_today: [%w[2025-06-01 green], %w[2026-12-24 red]],
+        duplicate_rows_today: [%w[2025-06-01 green], %w[2026-12-24 yellow], %w[2026-12-24 green]],
+        blank_status_row: [%w[2025-06-01 red], ['2026-07-01', nil], %w[2026-11-30 yellow]]
+      }
+    end
+
+    before do
+      discarded = fixture_house(wedge: team.wedge, sector:, discarded_at: Time.current)
+      fixture_house_status(discarded, date: Date.new(2025, 6, 1), status: 'green')
+      fixture_house_status(discarded, date: Date.new(2026, 12, 1), status: 'red')
+      HouseBlockHouse.create!(house_block: block, house: discarded)
+    end
+
+    # Late on the 24th in Lima is already the 25th in UTC; the app sends dates from the phone's clock.
+    around { |example| travel_to(Time.find_zone!('America/Lima').local(2026, 12, 24, 22), &example) }
+
+    def self.counts(green, yellow, red) = { 'green' => green, 'yellow' => yellow, 'red' => red }
+
+    def transitions(changes)
+      described = Api::V1::HouseBlocks::Queries::Risk::TRANSITIONS
+      described.map { |from, to| { 'from' => from, 'to' => to, 'count' => changes.fetch("#{from}-#{to}", 0) } }
+    end
+
+    {
+      'Hoy' => ['2026-12-24', counts(4, 1, 1), counts(3, 1, 2), { 'green-red' => 1 }],
+      '30 días' => ['2026-11-24', counts(4, 0, 2), counts(3, 1, 2), { 'red-yellow' => 1, 'green-red' => 1 }],
+      '6 meses' => ['2026-06-24', counts(3, 1, 2), counts(3, 1, 2),
+                    { 'yellow-green' => 1, 'red-yellow' => 1, 'green-red' => 1 }],
+      '1 año' => ['2025-12-24', counts(3, 1, 2), counts(3, 1, 2),
+                  { 'yellow-green' => 1, 'red-yellow' => 1, 'green-red' => 1 }]
+    }.each do |period, (from, start_counts, end_counts, changes)|
+      it "counts only houses that end #{period} in another color than they started it" do
+        risk(as: assigned, from:, to: '2026-12-24')
+
+        expect(response.parsed_body.dig('data', 'attributes')).to eq(
+          'start' => start_counts, 'end' => end_counts, 'transitions' => transitions(changes)
+        )
+      end
+    end
+  end
+
   it 'lets a teammate of an assigned brigadista read the block' do
     risk(as: teammate)
 
