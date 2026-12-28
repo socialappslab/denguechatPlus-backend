@@ -75,7 +75,6 @@ module Constants
       list_by_iquitos_location: :list_by_iquitos_location,
       users_show_current_user: :users_show_current_user,
       comments_like: :comments_like,
-      get_address_find_address: :get_address_find_address,
       special_places_update: :special_places_update,
       countries_show: :countries_show,
       countries_create: :countries_create,
